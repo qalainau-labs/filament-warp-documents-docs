@@ -4,6 +4,21 @@ All notable changes to `qalainau/filament-warp-documents` are documented in this
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-23
+
+### Added
+
+- Replace or remove the standard resources and pages: `documentResource()`, `documentTypeResource()`, `folderResource()`, `myWorkPage()`, `masterListPage()` and `readMatrixPage()` (each with a `getXxx()`). Pass `false` to remove, or a subclass to replace; the URL and route name stay the same, and the authenticated file, rendition and print routes are unchanged.
+
+### Fixed
+- **Japanese overdue cell in the read matrix**: an overdue cell read *期限切れ（2025年10月28日 まで）* with a half-width space and an odd "until". It now reads *期限切れ（期限：2025年10月28日）*, like the other languages.
+- **The current version could go missing on MariaDB 11**: with two or more approved versions of the same document, eager loading the current version sometimes returned nothing on MariaDB 11, so a reading task disappeared from *My document tasks* (and other lists that load many documents at once) now and then. The current version is now chosen without the grouped join that MariaDB's optimizer got wrong; it is the same version as before (the newest approved one in effect today, the higher ID on the same day).
+
+- Printing a controlled copy now also requires your policy's `update` (like collecting one); someone your policy allows only to view a document no longer sees **Print controlled copy**.
+- The master list and the read matrix now ask your policy's `viewAny` (the page) and `view` (each document), and My document tasks leaves out documents your policy hides.
+- **"Today" follows the panel's time zone**: the current revision, the effective date, review-overdue and expired flags, reading and review reminders, the master list and CSV file names, and the printed-on date in the stamp were decided with the app's UTC date. With the panel set to e.g. America/New_York, they flipped to the next day during the UTC night. They now use the panel's time zone (`FilamentTimezone`).
+- **Page access rules on a replaced page**: when the app replaced a standard page or resource with a subclass (`xxxPage()`/`xxxResource()`), `canAccessUsing()` and `canWriteUsing()` received the subclass as `$page`, so a rule such as `$page !== Projects::class` did not match and a page the app had closed still opened (HTTP 200). `$page` is now always the plugin's own standard class, whatever the app swaps in. A rule that compared `$page` with the app's own subclass must compare with the standard class instead.
+
 ## [1.0.4] - 2026-11-20
 
 ### Fixed

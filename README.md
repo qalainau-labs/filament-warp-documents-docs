@@ -429,6 +429,8 @@ FilamentWarpDocumentsPlugin::make()->reminders(reviewDays: 45, expiryDays: 60, e
 > CONTROLLED COPY No. 7 — SOP-004 Cleaning the filling line, revision 2.0 · Given to: Line 2 workstation
 > Printed by Ana Silva on 2026-11-05. Check that this is the current revision before use.
 
+Who can print one: anyone who can open the document — unless your app has a policy for documents whose `update` refuses them. Then *Print controlled copy* is hidden and refused, the same as *Mark as collected*, so someone your policy allows only to read a document cannot hand out numbered copies. *Download with watermark* stays available to everyone who can open the document.
+
 The stamp is added in the browser with [pdf-lib](https://pdf-lib.js.org) (no Chrome or other software on the server), as an image so names in any language print correctly. Pages open a printable view with the same stamp. The **Printed copies** tab is the register: when a newer revision takes effect, older copies show **Collect**, and **Mark as collected** records who collected them. **My document tasks → Copies to collect** lists them for the owner.
 
 ### A QR code that tells whether the paper is still current
@@ -620,7 +622,7 @@ Both are added to the existing rules with *and*: `canViewReadMatrixUsing()` and 
 Documents, types and folders are resources: who may open, create, change and approve them is decided by your policies and by `canManageUsing()`, `canCreateUsing()` and `canImportUsing()` as described above — including the pages inside the document resource (*Compare revisions*, *Edit content* and *Import documents*).
 
 
-**Your own policies count too.** When your app has a policy for a model of this plugin, document types and folders (`viewAny`), creating a document (`create`), opening it and its files, renditions and print view (`view`), editing it (`update`), and listing it in `RelatedDocuments` and in the *Documents* relation manager (its rows and the documents you can link, `view`) also asks it, together with the plugin's own options — so a role that may not use the screen gets a 403 there too. Without a policy nothing changes (also with Filament's `strictAuthorization()`).
+**Your own policies count too.** When your app has a policy for a model of this plugin, document types and folders (`viewAny`), creating a document (`create`), opening it and its files, renditions and print view (`view`), editing it and printing a controlled copy (`update`), opening the master list and read matrix (`viewAny`) and listing their documents (`view`), listing My document tasks (`view`), and listing it in `RelatedDocuments` and in the *Documents* relation manager (its rows and the documents you can link, `view`) also asks it, together with the plugin's own options — so a role that may not use the screen gets a 403 there too. Without a policy nothing changes (also with Filament's `strictAuthorization()`).
 
 ### Groups
 
@@ -655,6 +657,7 @@ With [spatie/laravel-permission](https://spatie.be/docs/laravel-permission), `->
 | `notifications(['database', 'mail'])` | both | Notification channels. `[]` sends none. |
 | `reminders(reviewDays:, expiryDays:, everyDays:)` | 30, 30, 3 | See [reminders](#reviews-expiry-dates-and-reminders). |
 | `pages(myWork:, masterList:, types:, folders:, readMatrix:)` | all on | Which pages and resources to add. |
+| `documentResource()`, `documentTypeResource()`, `folderResource()`, `myWorkPage()`, `masterListPage()`, `readMatrixPage()` | standard classes | Replace with your own subclass, or `false` to remove (not for `documentResource()`). See [replacing resources and pages](#replacing-resources-and-pages). |
 | `imports(enabled:, maxFiles:, maxRows:, maxArchiveSize:, maxUnpackedSize:, extensions:)` | on, 500, 2000, 200 MB, 1 GB | See [importing](#limits-and-safety). |
 | `navigationGroup('Quality')` | “Documents” | Navigation group; `null` for none. Also takes a closure — see [translated labels](#translated-labels). |
 | `richEditor(fn (RichEditor $editor) => …)` | — | Customize the editor of pages. |
@@ -675,6 +678,23 @@ FilamentWarpDocumentsPlugin::make()
 ```
 
 Use the same text as the `NavigationGroup::make(fn () => __('Quality'))` of your own resources, so the plugin's pages join the same group in every language. A closure that returns `null` puts the pages in the default “Documents” group.
+
+### Replacing resources and pages
+
+Swap a standard resource or page for your own subclass (to add a section, change a column or a title). Pass `true` (standard), `false` (remove) or the name of a class that extends the standard one:
+
+```php
+FilamentWarpDocumentsPlugin::make()
+    ->documentResource(App\Filament\Resources\DocumentResource::class) // extends Qalainau\FilamentWarpDocuments\Resources\Documents\DocumentResource
+    ->masterListPage(App\Filament\Pages\MyMasterList::class)
+    ->folderResource(false);
+```
+
+- Your `canAccessUsing()` / `canWriteUsing()` rules get the **standard** page class as `$page`, even for a swapped page, so a rule like `$page !== Projects::class` still applies to your subclass.
+- `documentResource()` cannot be turned off (the other pages and the file routes use it). `documentTypeResource()`, `folderResource()`, `myWorkPage()`, `masterListPage()` and `readMatrixPage()` can; `pages(types: false)` and the other `pages()` flags keep working and remove the same things.
+- The slug and route names stay the same, so links keep working. Do not override `$slug` in your subclass.
+- The resource's pages (list, view, edit…) still belong to the standard resource. To change one, override `getPages()` in your resource subclass and point it at your own page classes, which extend the standard pages.
+- The authenticated file, rendition and print routes are registered by the plugin whichever classes you use, and keep their policy checks.
 
 ## Files and storage
 
