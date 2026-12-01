@@ -4,6 +4,12 @@ All notable changes to `qalainau/filament-warp-documents` are documented in this
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-01
+
+### Added
+
+- CSP nonce support: when the app gives responses a nonce with `Vite::useCspNonce()` (a Content Security Policy without `'unsafe-inline'`), the plugin adds it to the small inline script it adds to panel pages and the print page's QR script; the print button uses `addEventListener` instead of an inline `onclick`. Without a nonce everything works as before.
+
 ## [1.1.0] - 2026-11-23
 
 ### Added

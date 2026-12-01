@@ -768,6 +768,25 @@ Panels without Filament tenancy can still separate companies with `->tenantKeyUs
 
 The interface is translated into English, Japanese, German, French, Spanish, Italian, Brazilian Portuguese, Korean and Chinese (simplified and traditional). Each follows the app’s locale (`App::setLocale()`). Dates follow the app’s locale, and times the panel’s display timezone. Effective, due, review and expiry dates are calendar days in the app’s timezone.
 
+## Content Security Policy (CSP nonce)
+
+If your app sends a Content Security Policy without `'unsafe-inline'` in `script-src` and gives each response a nonce with Laravel's `Vite::useCspNonce()` (in a middleware, before the page is rendered), the plugin's inline scripts carry that nonce, so nothing is blocked. This covers the script that draws the QR code on the print page. The print button is wired with `addEventListener` instead of an inline `onclick`, which a nonce cannot allow. Livewire and Filament add the same nonce to their own scripts. Without a nonce, everything works as before.
+
+```php
+use Illuminate\Support\Facades\Vite;
+
+// In a middleware, before $next($request):
+Vite::useCspNonce();
+
+$response = $next($request);
+$response->headers->set(
+    'Content-Security-Policy',
+    "script-src 'self' 'nonce-".Vite::cspNonce()."' 'unsafe-eval'",
+);
+```
+
+Keep `'unsafe-eval'`: the Alpine.js bundled with Livewire evaluates `x-data` and `x-on` expressions with `new Function`.
+
 ## Support
 
 Questions before or after buying: [warpui.com/support](https://warpui.com/support?plugin=documents).
