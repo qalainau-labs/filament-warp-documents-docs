@@ -4,6 +4,12 @@ All notable changes to `qalainau/filament-warp-documents` are documented in this
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-03
+
+### Added
+
+- When Warp Audit is installed, a bulk import of documents is recorded as one named operation (`warp-documents.import`) instead of many separate changes.
+
 ## [1.2.0] - 2026-12-01
 
 ### Added
