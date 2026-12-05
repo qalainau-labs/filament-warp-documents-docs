@@ -253,9 +253,51 @@ A document type holds the rules for its documents:
 | **Readers** | Everyone, groups or people who must read each new revision. A document can choose its own readers instead. |
 | **Read again when** | *Major changes only* (default), *Every new revision*, or *Only the first revision*. |
 | **Read within** | Days after the effective date for the due date of each confirmation. |
-| **Template for pages** | New page documents of this type start with this text. |
+| **Template for pages** | New page documents of this type start with this text. It can contain fields such as `{number}` and `{date}` (below). |
+| **Template file** | For file documents: a file (for example a Word template) that people download when they create a document of this type, fill in and upload. |
 
 Documents can also be created without a type: they then need an approver chosen when submitting, have no readers unless the document chooses them, and no review cycle.
+
+### Fields in page templates
+
+Minutes, reports and inspection records usually start with the same headings every time; only the number, the date and the author change. Put fields in the **Template for pages** and they are filled in when the document is created:
+
+```html
+<h2>{number} — {title}</h2>
+<p>Revision {revision} · {date} · Written by {author} ({department})</p>
+```
+
+| Field | Filled with |
+| --- | --- |
+| `{number}` | The document number (empty when there is none). |
+| `{title}` | The title. |
+| `{revision}` | The first revision, such as `1.0` or `A`. |
+| `{date}` | Today, in the panel's time zone and the person's language. |
+| `{author}` | The person creating the document. |
+| `{owner}` | The owner. |
+| `{type}` | The document type. |
+| `{folder}` | The folder (empty when there is none). |
+
+Add your own fields — a department, a site, a project code — with `templateFields()`:
+
+```php
+FilamentWarpDocumentsPlugin::make()
+    ->templateFields(fn (Document $document, ?User $user): array => [
+        'department' => $user?->department,
+        'site' => $document->folder?->name,
+    ])
+```
+
+Notes:
+
+- The fields are filled when the document is saved for the first time — the create form still shows `{number}`, because the number is only taken on save. The text the person wrote in the form is filled in too.
+- Keys of your own fields use lowercase letters and `_` only, and cannot replace the built-in ones. Values are HTML-escaped; return an `Htmlable` (such as `new HtmlString(...)`) for trusted HTML.
+- A field is only replaced when it is written in one piece. If an editor formats part of it (`{num<b>ber</b>}`), or it is inside a link's address, it stays as it is. Unknown fields such as `{client}` stay as they are.
+- A template without `{` is used exactly as before. Documents brought in with the import are not changed.
+
+### A template file for file documents
+
+On the document type, under **Template for pages**, upload a **Template file**. When someone creates a **file** document of that type, the file field shows **Download the template**. The file is served only to people who can create documents, and in a panel with tenants only inside the tenant that owns the type. Replacing or removing it deletes the old file from the disk.
 
 ## Files and pages
 
@@ -346,6 +388,34 @@ FilamentWarpDocumentsPlugin::make()->signatures()
 
 Approving and confirming reading then ask for the person’s password, and the history records the step as signed. This supports the electronic-signature practices of regulated industries; whether it meets a specific regulation (such as 21 CFR Part 11) depends on your whole system and procedures.
 
+### Comments during review
+
+Reviewers usually send their remarks by mail or write them on a printout, and nobody can tell later which ones were dealt with. Turn on comments to keep the discussion on the revision itself:
+
+```php
+FilamentWarpDocumentsPlugin::make()
+    ->reviewComments()
+    // optional: approving waits until every comment is marked as fixed
+    ->reviewComments(blockApproval: true)
+```
+
+| Argument | Default | What it does |
+| --- | --- | --- |
+| `condition` | `true` | Turns comments on. |
+| `blockApproval` | `false` | **Approve** is greyed out (with the number of open comments as its tooltip) until every comment on the revision is marked as fixed. This also applies to approvals through Warp Flow. |
+
+A **Comments** tab appears on drafts and revisions in review, with the number of open comments. Anyone who can see the draft can **Add a comment** and **Reply**; each comment shows who wrote it, when, and in which review round. The document's owner and everyone in the thread are notified (as set with `notifications()`).
+
+- **Mark as fixed** closes a thread — the owner, a document manager or the person who started it can do it. Fixed threads fold into *Fixed (n)*; **Reopen** opens one again, and a new reply reopens it too.
+- **Delete** removes your own comment while nobody has replied; document managers can delete any comment (with its replies).
+- Comments belong to the revision: a new revision starts with none, and the comments on approved revisions stay readable but can no longer change.
+- New comments and fixed threads are added to the document's history.
+
+Notes:
+
+- Comments are about the whole revision. Comments pinned to a passage of text or to a place in a PDF are planned; the table already has an `anchor` column for them.
+- Run `php artisan migrate` (adds the `warp_documents_comments` table).
+
 ## Approval with Warp Flow
 
 When an approval route depends on your organization — the author’s manager, the head of the department, a director above some condition — let [Warp Flow](https://warpui.com) approve revisions instead:
@@ -415,6 +485,67 @@ FilamentWarpDocumentsPlugin::make()->reminders(reviewDays: 45, expiryDays: 60, e
 ## Making a document obsolete
 
 **Make obsolete** (a reason is required) withdraws a document from use: an open draft or submission is withdrawn, outstanding confirmations are cancelled, it disappears from the documents list (filter *Status: Obsolete* to find it) and the master list, its revisions carry an OBSOLETE watermark, and the owner is told how many printed copies to collect. Its history stays.
+
+### Keeping obsolete documents, then disposing of them
+
+Quality, privacy and contract rules usually say how long a document must be **kept after it is withdrawn**, and auditors ask when it was destroyed. Turn on retention:
+
+```php
+FilamentWarpDocumentsPlugin::make()
+    ->retention()
+```
+
+```php
+// routes/console.php — tells owners which documents may now be disposed of
+Schedule::command('warp-documents:retention')->weekly();
+```
+
+Then:
+
+1. On each **document type**, set **Keep after obsolete** in years (for example 3). Leave it empty to keep that type's documents for ever.
+2. When an obsolete document has been kept that long, `warp-documents:retention` lists it and tells its owner once (database and mail, as set with `notifications()`). With `dashboardWidgets()`, the dashboard also shows **Due for disposal**.
+3. A document manager opens the document list, filters **Disposal: Due for disposal**, selects the documents and chooses **Dispose** — or **Dispose** on one document's page — and gives a reason.
+
+Disposing deletes the files and the text of every revision from the disk and the database, for good. The number, the title, the revisions, the approvals, the read confirmations, the controlled copies and the history stay, with a *disposed of the document* line that records who did it, when, why, and which revisions there were. The document page shows *Disposed on … by …*; its files can no longer be opened.
+
+Notes:
+
+- Nothing is ever deleted automatically: the command only lists and tells. Only document managers can dispose, and only documents that are obsolete and past their retention period (counted from the day they were made obsolete).
+- A file that another revision still uses (the same path) is kept.
+- Disposed documents appear in the list only with **Status: Obsolete** or **Disposal: Disposed**.
+- Run `php artisan migrate` (adds `retention_years` to `warp_documents_types` and `disposed_at`, `disposed_by`, `disposal_notified_at` to `warp_documents_documents`).
+
+## Read-only share links
+
+An auditor asks to see a procedure; a customer needs the current specification. Sending a PDF by mail breaks document control — the copy never updates and nobody knows who read it. A **share link** lets someone without an account read the current revision until a date, and records each visit:
+
+```php
+FilamentWarpDocumentsPlugin::make()
+    ->shareLinks()
+    // optional: who may create links (default: document managers and the owner)
+    ->shareLinks(canCreateUsing: fn (Document $document, User $user): bool => $user->can('share', $document))
+```
+
+On a document's page, **Share link** asks for:
+
+| Field | What it does |
+| --- | --- |
+| **Shared with** | Who the link is for (the auditor, the customer's company). Shown in the list and the history. |
+| **Link works for** | 7, 30 or 90 days. |
+| **Password** | Optional. The visitor types it before reading; 5 wrong tries a minute lock it for a minute. |
+| **Allow download** | Without it, the document can only be read on screen (PDFs and images in the browser, Word files through their reading PDF). |
+
+The next step shows the URL once, with a copy button — only a SHA-256 hash of it is stored, so it cannot be shown again. The **Share links** tab lists every link with its expiry, visits and last visit, and **Revoke** stops a link at once.
+
+The visitor sees a short page: their name (and the password), then the document's number, title, revision and content. Each entry adds “Opened by *name* (link for *Shared with*)” to the document's history.
+
+Notes:
+
+- A link always shows the **current revision**: after a new revision takes effect, the same link shows the new one. Drafts, revisions in review and revisions not yet in effect are never shown. When the document is made obsolete or disposed of, its links stop working (the visitor sees “This link no longer works”).
+- The name is typed by the visitor and is not checked; use a password when it matters who reads.
+- Someone who can read a document on screen can always take a screenshot: *Allow download* only controls the download button and file.
+- The pages are outside the panel's login, at `/{panel}/warp-documents/share/{token}`. They send `noindex`, `no-referrer` and `no-store` headers.
+- Run `php artisan migrate` (adds the `warp_documents_share_links` table).
 
 ## Comparing revisions
 
@@ -501,6 +632,34 @@ Things to know:
 
 **Master list** lists the documents in effect with their number, title, type, folder, current revision, effective date, owner, next review and how many readers have read them. Turn off *Only documents in effect* to include drafts and obsolete documents. **CSV**, **Excel** and **Print** export what the table shows (filters and sorting included).
 
+### An audit pack (ZIP)
+
+The day before an audit, the auditor asks for “everything in effect”. Instead of opening documents one by one, turn on the audit pack:
+
+```php
+FilamentWarpDocumentsPlugin::make()
+    ->auditPack()                    // or ->auditPack(queueAbove: 100)
+```
+
+The master list then gets **Audit pack (ZIP)** (the documents the table shows, with its filters — for example one type or one folder) and, when rows are selected, **Download audit pack**. The ZIP holds:
+
+- the **current revision** of each document, in its folder (`Production/Line 1/…`), named `SOP-001 Cleaning the filling line rev2.0 (2026-11-13).docx`. A Word or Excel file that has a PDF for reading also gets the PDF next to it;
+- **page documents** as PDF when a converter is set with `convertToPdf()`, otherwise as the same HTML as the print page;
+- `master-list.xlsx` — the master list of those documents;
+- `manifest.csv` — one row per file with its number, title, revision, effective date and SHA-256, so the auditor can check nothing was changed. A file that is missing from the disk is listed as `missing` instead of stopping the ZIP.
+
+| Argument | Default | What it does |
+| --- | --- | --- |
+| `$condition` | `true` | `false` removes the buttons again. |
+| `$queueAbove` | `50` | Up to this many documents, the ZIP downloads right away. With more, it is built by a queued job and the person gets a notification (database and mail, as set with `notifications()`) with a link that works for 7 days. |
+
+Notes:
+
+- Only **document managers** can make an audit pack, and it only contains documents they may see (the same rules as the master list, your app's policy included). Documents without a revision in effect are left out.
+- The link in the notification only works for the person who asked for it. Older ZIPs are deleted from the plugin's disk (`{directory}/audit-packs/…`) when the same person makes a new one after 7 days.
+- Each document in the pack gets “exported the document in an audit pack” in its history.
+- Large packs need a queue worker (`php artisan queue:work`); with the `sync` queue driver they are built during the click.
+
 ## The read matrix
 
 **Read matrix** answers the auditor’s question “who has read what?” on one sheet: people down the side, the documents in effect across the top, and in each cell whether that person has confirmed the **current** revision.
@@ -580,6 +739,35 @@ Both show only documents the person may see, always with their current revision.
 
 **My document tasks** collects what the person has to do: revisions *To approve*, revisions *To read*, *My drafts*, *Reviews due* and *Expiring* documents they own, and printed *Copies to collect*. The menu shows the number of approvals and readings. `Qalainau\FilamentWarpDocuments\Widgets\DocumentTasksWidget` shows the same counts on the dashboard.
 
+## Document health on the dashboard
+
+Document managers often need to see, at a glance, what is slipping across **all** documents — not just their own. Turn on the health cards:
+
+```php
+FilamentWarpDocumentsPlugin::make()
+    ->dashboardWidgets()                     // or ->dashboardWidgets(unreadAfterDays: 30)
+```
+
+The dashboard then shows **Document health** with four cards. Each number is a link to the document list, already filtered to those documents (the list gets a **Needs attention** filter):
+
+| Card | Counts |
+| --- | --- |
+| **Reviews overdue** | Documents in use whose review date has passed. |
+| **Expiring soon** | Documents whose expiry date is today or within the reminder days (`reminders(expiryDays: …)`, 30 by default). |
+| **Not read in time** | Documents in use with readers who have not confirmed the revision in effect: past the reading due date, or — when the type has no due date — more than `unreadAfterDays` (14 by default) after it took effect. The line below gives the number of readings outstanding. |
+| **Waiting for approval** | Revisions in review, with how many days the oldest has been waiting. |
+
+| Argument | Default | What it does |
+| --- | --- | --- |
+| `$condition` | `true` | `false` removes the cards and the filter again. |
+| `$unreadAfterDays` | `14` | For readings without a due date: days after the revision took effect before it counts as *not read in time*. |
+
+Notes:
+
+- Only **document managers** (`canManageUsing()`) see the cards, even when you place `Qalainau\FilamentWarpDocuments\Widgets\DocumentHealthWidget` on a dashboard yourself. `canAccessUsing()` can close the widget like the other pages.
+- Obsolete documents are not counted. In a panel with tenants, only the current tenant's documents are counted.
+- Without `dashboardWidgets()`, the dashboard and the document list stay exactly as before.
+
 ## Who can see and change what
 
 | Who | Can |
@@ -611,6 +799,7 @@ FilamentWarpDocumentsPlugin::make()
 - `Qalainau\FilamentWarpDocuments\Pages\MasterList` — the master list.
 - `Qalainau\FilamentWarpDocuments\Pages\ReadMatrixPage` — the read matrix.
 - `Qalainau\FilamentWarpDocuments\Widgets\DocumentTasksWidget` — the dashboard widget.
+- `Qalainau\FilamentWarpDocuments\Widgets\DocumentHealthWidget` — the document health cards (`dashboardWidgets()`).
 
 What they do:
 
@@ -786,6 +975,20 @@ $response->headers->set(
 ```
 
 Keep `'unsafe-eval'`: the Alpine.js bundled with Livewire evaluates `x-data` and `x-on` expressions with `new Function`.
+
+## Troubleshooting
+
+### `php artisan warp:doctor`
+
+If something does not work after installing or updating, run:
+
+```bash
+php artisan warp:doctor
+```
+
+It checks every Warp plugin in your app at once and changes nothing: the installed versions and whether Filament and Livewire meet each plugin's minimum, whether `php artisan filament:assets` was run after the last update, whether all Warp migrations have run, saved rows that a tenant panel cannot see, and the queue (the `sync` driver, failed Warp jobs). It exits with code 1 when it finds an error, so you can also run it after a deploy. Add `--json` for a machine-readable report. `php artisan about` also shows a short "Warp" section (versions and assets).
+
+When you contact support, please paste the output.
 
 ## Support
 

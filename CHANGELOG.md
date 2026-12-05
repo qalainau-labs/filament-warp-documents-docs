@@ -4,6 +4,25 @@ All notable changes to `qalainau/filament-warp-documents` are documented in this
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-05
+
+### Added
+
+- Grouped writes expose a hidden `warp_change` Laravel Context with a source and shared operation UUID for other audit packages (owen-it, spatie), without adding a dependency or changing default output.
+- Document health cards for document managers on the dashboard: reviews overdue, expiring soon, not read in time and waiting for approval, each linking to the filtered document list (`->dashboardWidgets()`).
+- Fields in page templates: `{number}`, `{title}`, `{revision}`, `{date}`, `{author}`, `{owner}`, `{type}`, `{folder}` and your own (`->templateFields()`) are filled in when a page document is created. Templates without fields are unchanged.
+- A template file per document type (for example a Word template) that people download when they create a file document of that type. Run `php artisan migrate` (adds three columns to `warp_documents_types`).
+- An audit pack from the master list: one ZIP with the current revision of the chosen documents, the master list (Excel) and a manifest with SHA-256 checksums. Large packs are built on the queue and the person is notified (`->auditPack()`).
+- Retention: keep obsolete documents for a set number of years per document type, list and announce the ones that may be disposed of (`warp-documents:retention`), and dispose of them — files and text deleted, a record kept in the history (`->retention()`). Run `php artisan migrate`.
+- Read-only share links for people without an account: 7, 30 or 90 days, optional password, download allowed or not, revocable; the visitor types a name and each visit is added to the history (`->shareLinks()`). Run `php artisan migrate`.
+- Comments during review: threaded comments on drafts and revisions in review, with replies, *Mark as fixed* and notifications; optionally, approving waits until every comment is fixed (`->reviewComments(blockApproval: true)`). Run `php artisan migrate`.
+- `php artisan warp:doctor` checks the installed Warp plugins in one go without changing anything: versions, the Filament and Livewire minimums, assets that were not published with `php artisan filament:assets`, migrations that have not run, saved rows without a tenant, and the queue. `php artisan about` shows a short "Warp" section. With several Warp plugins installed there is still one command and one section.
+- Focus rings and selected states stay visible with Windows high contrast (forced colors) and the increase contrast setting: they are drawn with lines instead of colors and shadows only. Nothing changes for other users.
+
+### Fixed
+
+- Importing: a register with a title or an export date above the column names (as other systems often write it) is read from its column-name row instead of being refused, and a tab-separated `.tsv` whose first line has no tabs is still split by tabs.
+
 ## [1.3.0] - 2026-12-03
 
 ### Added
