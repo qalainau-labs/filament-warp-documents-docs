@@ -413,8 +413,42 @@ A **Comments** tab appears on drafts and revisions in review, with the number of
 
 Notes:
 
-- Comments are about the whole revision. Comments pinned to a passage of text or to a place in a PDF are planned; the table already has an `anchor` column for them.
 - Run `php artisan migrate` (adds the `warp_documents_comments` table).
+
+#### Comments on a passage or a place in a PDF
+
+"Page 2 is wrong" sends the author hunting. A comment can point at the exact sentence, or at a page or a spot in a PDF, so everyone sees what it is about. There is nothing more to turn on: it comes with `->reviewComments()`, and there is no migration (the `anchor` column has been in the comments table since 1.4.0).
+
+**On a page document** (text written in the editor):
+
+1. Select a sentence in the draft. A **Comment on this text** button appears next to the selection.
+2. The comment window shows the selected text above the comment box. Send the comment as usual.
+3. The sentence is highlighted in the text. In the **Comments** tab the comment shows the quote, and **Show in the text** switches to the document and highlights the sentence more strongly and scrolls to it.
+4. If someone later edits the draft and the sentence is gone, the comment stays and says *The text this comment was about is no longer in the document*. The text itself is never changed by a comment.
+
+**On a PDF document**:
+
+1. Press **Comment on the PDF**.
+2. With [Warp Markup](https://warpui.com) installed (a version with `MarkupField::pdf()`), the window shows the PDF: switch pages and draw a rectangle around the part you mean. Without Warp Markup, the window has a **Page** box instead; type a page number. Both can be left empty for a comment on the whole document.
+3. The comment shows *Page 3*. **Show in the PDF** opens the viewer on that page; with a rectangle, **Show the place** opens the PDF with the rectangle drawn on it.
+
+Notes:
+
+- Warp Markup is optional. Documents checks for it at runtime; nothing breaks when it is missing or removed later (saved rectangles then show as a page number only).
+- Only the first comment of a thread can point at a place; replies cannot.
+- The server checks every place before it is saved: the quoted text must be in the revision, the page must exist (when the PDF's page count cannot be read, pages up to 10,000 are accepted) and the rectangle must lie inside the page. People who cannot see the document, or another tenant's users, get the same error whether the text exists or not.
+- The highlight uses the CSS Custom Highlight API. Browsers without it only scroll to the comment's sentence.
+- Places are stored as JSON in the `anchor` column, for your own reports:
+
+```json
+{"type":"text","quote":"Rinse with water","prefix":"Step 3: ","suffix":" at 70 °C.","start":123}
+```
+
+```json
+{"type":"pdf","page":3,"rect":[0.1,0.2,0.3,0.4],"size":[595,842]}
+```
+
+`rect` is `[left, top, width, height]` as fractions of the page (0 to 1), and `size` is the page size in PDF points.
 
 ## Approval with Warp Flow
 
@@ -986,7 +1020,7 @@ If something does not work after installing or updating, run:
 php artisan warp:doctor
 ```
 
-It checks every Warp plugin in your app at once and changes nothing: the installed versions and whether Filament and Livewire meet each plugin's minimum, whether `php artisan filament:assets` was run after the last update, whether all Warp migrations have run, saved rows that a tenant panel cannot see, and the queue (the `sync` driver, failed Warp jobs). It exits with code 1 when it finds an error, so you can also run it after a deploy. Add `--json` for a machine-readable report. `php artisan about` also shows a short "Warp" section (versions and assets).
+It checks every Warp plugin in your app at once and changes nothing: the installed versions and whether Filament and Livewire meet each plugin's minimum, whether `php artisan filament:assets` was run after the last update, whether all Warp migrations have run, saved rows that a tenant panel cannot see, and the queue (the `sync` driver, failed Warp jobs). It exits with code 1 when it finds an error, so you can also run it after a deploy. Add `--json` for a machine-readable report. If the Warp tables live on a database connection other than the default one, add `--database=<connection>` to check the migrations and tenant rows there. `php artisan about` also shows a short "Warp" section (versions and assets).
 
 When you contact support, please paste the output.
 
