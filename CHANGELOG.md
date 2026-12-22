@@ -4,6 +4,12 @@ All notable changes to `qalainau/filament-warp-documents` are documented in this
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-22
+
+### Fixed
+
+- The type of a stored file is read more strictly (upper case, parameters and unusual image types), so only real images and PDFs open in the browser and everything else is downloaded.
+
 ## [1.5.0] - 2026-12-07
 
 ### Added
