@@ -2,6 +2,18 @@
 
 All notable changes to `qalainau/filament-warp-documents` are documented in this file.
 
+## [1.7.0] - 2026-12-25
+
+### Changed
+
+- Check in and Submit for approval: the window now writes only what you changed. If a colleague changed the same field (what changed, or major change) after you opened it, nothing is saved, a message tells you, and the window stays open with your input.
+
+### Fixed
+
+- Check in and Submit for approval from a window opened earlier no longer put back the old "what changed" text over a colleague's.
+- A disposal (or removing a draft) that runs inside your own database transaction no longer deletes files when the transaction is rolled back; files are removed after the commit. The same applies to a replaced template file of a document type.
+- New installations get a shorter index name, so `migrate` no longer fails on MySQL when your connection uses a table prefix of up to four characters, such as `app_`. Existing tables are not changed.
+
 ## [1.6.0] - 2026-12-25
 
 ### Changed
