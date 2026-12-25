@@ -2,7 +2,15 @@
 
 All notable changes to `qalainau/filament-warp-documents` are documented in this file.
 
-## [Unreleased]
+## [1.6.0] - 2026-12-25
+
+### Changed
+
+- Writing a page: if the text was saved from another page (a colleague, or your own second tab) after you opened it, saving no longer overwrites it. Nothing is saved, your text stays in the editor, and a message asks you to copy it, reload and add your changes. Code that calls `Lifecycle::saveDraft()` itself is not affected.
+
+### Fixed
+
+- Share links: a password made only of spaces is refused with a message. Before, the link was created without any password. Links that already exist are not changed; if a link was meant to have a password, check whether opening it asks for one, and revoke it if it does not.
 
 ## [1.5.1] - 2026-12-22
 

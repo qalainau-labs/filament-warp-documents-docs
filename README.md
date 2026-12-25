@@ -1024,6 +1024,21 @@ It checks every Warp plugin in your app at once and changes nothing: the install
 
 When you contact support, please paste the output.
 
+### A page with a list cannot be saved (500, “maximum nesting depth”)
+
+Text inside a list is nested deeper than the 10 levels Livewire accepts in one request by default. Raise the limit in `config/livewire.php`:
+
+```php
+'payload' => [
+    'max_size' => 1024 * 1024,
+    'max_nesting_depth' => 32,
+    'max_calls' => 50,
+    'max_components' => 200,
+],
+```
+
+If the file does not exist yet, create it with `php artisan livewire:config`. The other three values are Livewire's defaults; keep yours if you have changed them. Run `php artisan config:cache` again if you cache the configuration.
+
 ## Support
 
 Questions before or after buying: [warpui.com/support](https://warpui.com/support?plugin=documents).
