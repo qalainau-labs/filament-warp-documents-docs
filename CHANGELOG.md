@@ -2,7 +2,11 @@
 
 All notable changes to `qalainau/filament-warp-documents` are documented in this file.
 
-## [Unreleased]
+## [1.8.1] - 2026-12-27
+
+### Security
+
+- A ZIP of documents, a register or an Office file whose list of files would take too much memory is refused before it is opened. A ZIP can hold up to 65,535 files. An Office file refused this way is kept, without its search text.
 
 ## [1.8.0] - 2026-12-26
 
