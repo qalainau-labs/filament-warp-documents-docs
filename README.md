@@ -304,7 +304,7 @@ On the document type, under **Template for pages**, upload a **Template file**. 
 When creating a document, choose **Upload a file** or **Write a page**.
 
 - **Files** keep their original name, type, size and SHA-256 checksum for every revision. PDFs and images (PNG, JPEG, GIF, WebP) open inside the panel. Other files — Word, Excel, CAD — are downloaded; when checking in such a file, add a **PDF for reading**, which is shown instead and used for controlled copies — or let the plugin [make it automatically](#showing-word-and-excel-files-as-pdf). HTML and SVG files are always downloaded, never opened, so they cannot run scripts in your app.
-- **Pages** are written with Filament’s rich editor, including images. Pages can be printed (with the controlled-copy stamp) and compared word by word.
+- **Pages** are written with Filament’s rich editor, including images. Pages can be printed (with the controlled-copy stamp) and compared word by word. A page of about 300 pages of ordinary paragraphs, or a table of about 1,200 rows with 6 columns, still shows with its layout. A longer page, or one with lists nested more than 23 levels deep, shows its text only: split it, or attach it as a file.
 
 Change the editor with `->richEditor(fn (RichEditor $editor) => $editor->toolbarButtons([...]))`.
 

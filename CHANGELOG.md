@@ -2,6 +2,27 @@
 
 All notable changes to `qalainau/filament-warp-documents` are documented in this file.
 
+## [Unreleased]
+
+## [1.8.0] - 2026-12-26
+
+### Security
+
+- A signed-in user who could edit document types could get the address of another file on the same storage disk through the page template. The template now shows only its own images and the ones you upload.
+- An Excel register that would use too much memory when unpacked is refused. A register of up to two million cells, counting the empty ones before the last value of a row, still fits when you raise the row limit.
+- A page of a document with extremely deep nesting or a very large number of elements no longer keeps the server busy. Such a page shows its text only.
+- An Excel register made to use far more memory than its size suggests is refused before it is opened.
+- Word, PowerPoint, Excel and OpenDocument files made to use far more memory or time than their size suggests are no longer read for the search text. The document itself is kept.
+
+### Changed
+
+- A page of a document that is longer than about 300 pages of ordinary paragraphs, or than a table of about 1,200 rows with 6 columns, shows its text without the layout. Split such a document, or attach it as a file.
+- An Excel register that is damaged in the middle is refused. Before, the rows after the damage were left out without a message.
+
+### Fixed
+
+- A page of a document with lists nested 24 levels deep or more (or quotes 49 levels) was shown empty. It now shows its text.
+
 ## [1.7.0] - 2026-12-25
 
 ### Changed
@@ -81,6 +102,7 @@ All notable changes to `qalainau/filament-warp-documents` are documented in this
 - Replace or remove the standard resources and pages: `documentResource()`, `documentTypeResource()`, `folderResource()`, `myWorkPage()`, `masterListPage()` and `readMatrixPage()` (each with a `getXxx()`). Pass `false` to remove, or a subclass to replace; the URL and route name stay the same, and the authenticated file, rendition and print routes are unchanged.
 
 ### Fixed
+
 - **Japanese overdue cell in the read matrix**: an overdue cell read *期限切れ（2025年10月28日 まで）* with a half-width space and an odd "until". It now reads *期限切れ（期限：2025年10月28日）*, like the other languages.
 - **The current version could go missing on MariaDB 11**: with two or more approved versions of the same document, eager loading the current version sometimes returned nothing on MariaDB 11, so a reading task disappeared from *My document tasks* (and other lists that load many documents at once) now and then. The current version is now chosen without the grouped join that MariaDB's optimizer got wrong; it is the same version as before (the newest approved one in effect today, the higher ID on the same day).
 
