@@ -2,6 +2,12 @@
 
 All notable changes to `qalainau/filament-warp-documents` are documented in this file.
 
+## [1.8.3] - 2026-12-28
+
+### Fixed
+
+- In a PHP process that stays up (Laravel Octane, queue workers, a test run), the people looked up for a page were kept until the process ended: someone renamed could still show the old name, and in tests an id could show another person. They are now forgotten after every request, queued job and test. `WarpDocuments::flushUsers()` in your `TestCase` is no longer needed.
+
 ## [1.8.2] - 2026-12-28
 
 ### Fixed
