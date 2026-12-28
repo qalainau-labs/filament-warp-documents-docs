@@ -2,6 +2,13 @@
 
 All notable changes to `qalainau/filament-warp-documents` are documented in this file.
 
+## [1.8.2] - 2026-12-28
+
+### Fixed
+
+- On a storage disk with `'throw' => false` (Laravel's default), a file that could not be saved was not noticed. A revision or an import could be saved with a missing or cut-off PDF, and an import then deleted the files you uploaded. These now end in an error and nothing is saved.
+- A page or a document type template with a very long run of spaces or line breaks could keep the document from opening for everyone. It now opens at once, and code blocks keep their spaces and line breaks.
+
 ## [1.8.1] - 2026-12-27
 
 ### Security
