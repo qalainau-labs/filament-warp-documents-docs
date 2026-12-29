@@ -2,6 +2,16 @@
 
 All notable changes to `qalainau/filament-warp-documents` are documented in this file.
 
+## [1.8.4] - 2026-12-29
+
+### Security
+
+- When each tenant has its own database, a share link could in some cases open without asking for its password. Every link now asks for it. Visitors enter their name and password once more after this update.
+
+### Fixed
+
+- When each tenant has its own database, a share link could be locked although nobody had entered a wrong password for it. This no longer happens.
+
 ## [1.8.3] - 2026-12-28
 
 ### Fixed
